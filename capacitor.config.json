@@ -1,0 +1,16 @@
+{
+  "appId": "com.gnms.loanwise360",
+  "appName": "LoanWise",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_loanwise",
+      "iconColor": "#5AA0FF"
+    }
+  },
+  "backgroundColor": "#081426"
+}

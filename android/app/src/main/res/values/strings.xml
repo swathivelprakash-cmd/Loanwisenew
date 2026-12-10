@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LoanWise</string>
+    <string name="title_activity_main">LoanWise</string>
+    <string name="app_name_pro">LoanWise Pro</string>
+    <string name="package_name">com.gnms.loanwise360</string>
+    <string name="custom_url_scheme">com.gnms.loanwise360</string>
+</resources>
