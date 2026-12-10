@@ -7,7 +7,7 @@
   /* ---- CONFIG: edit these before release ------------------------------------------ */
   var UC = window.LW_CONFIG || {}; // see lw-config.js
   var CFG = {
-    privacyUrl: 'https://YOUR-DOMAIN/privacy-policy.html', // MUST be your public hosted URL
+    privacyUrl: 'https://swathivelprakash-cmd.github.io/Loanwisenew/privacy-policy.html', // MUST be your public hosted URL
     supportEmail: 'swathivelprakash@gmail.com',
     // Product IDs must match Play Console > Monetization exactly.
     ids: { monthly: 'pro_monthly', yearly: 'pro_yearly', lifetime: 'pro_lifetime' },
