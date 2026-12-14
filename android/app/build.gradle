@@ -13,10 +13,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.gnms.loanwise360"
+    namespace = "com.gnms.loanwisepro"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.gnms.loanwise360"
+        applicationId "com.gnms.loanwisepro"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1          // increase by 1 for EVERY upload to Play
         versionName "1.1.0"
