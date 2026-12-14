@@ -1,4 +1,4 @@
-package com.gnms.loanwise360;
+package com.gnms.loanwisepro;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -18,8 +18,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "LauncherIcon")
 public class LauncherIconPlugin extends Plugin {
 
-    private static final String FREE = "com.gnms.loanwise360.MainActivityFree";
-    private static final String PRO = "com.gnms.loanwise360.MainActivityPro";
+    private static final String FREE = "com.gnms.loanwisepro.MainActivityFree";
+    private static final String PRO = "com.gnms.loanwisepro.MainActivityPro";
 
     @PluginMethod
     public void setIcon(PluginCall call) {
