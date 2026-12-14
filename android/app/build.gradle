@@ -18,7 +18,7 @@ android {
     defaultConfig {
         applicationId "com.gnms.loanwisepro"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1          // increase by 1 for EVERY upload to Play
+        versionCode 2          // increase by 1 for EVERY upload to Play
         versionName "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
