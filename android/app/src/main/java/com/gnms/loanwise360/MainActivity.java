@@ -1,4 +1,4 @@
-package com.gnms.loanwise360;
+package com.gnms.loanwisepro;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
