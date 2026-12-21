@@ -1,14 +1,13 @@
-package com.gnms.loanwise360;
+package com.gnms.loanwisepro;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(LauncherIconPlugin.class); // must be before super.onCreate
+        registerPlugin(LauncherIconPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

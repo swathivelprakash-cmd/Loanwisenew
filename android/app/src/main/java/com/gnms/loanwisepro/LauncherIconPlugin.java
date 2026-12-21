@@ -1,4 +1,4 @@
-package com.gnms.loanwise360;
+package com.gnms.loanwisepro;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -9,17 +9,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/**
- * Switches the home-screen icon between the Free (teal owl) and Pro (gold owl) launcher aliases.
- * Safe order: enable the new alias first, then disable the old one, so the app never has zero
- * launcher entries. DONT_KILL_APP keeps the running app alive; the web layer calls this only when
- * the app moves to the background.
- */
 @CapacitorPlugin(name = "LauncherIcon")
 public class LauncherIconPlugin extends Plugin {
 
-    private static final String FREE = "com.gnms.loanwise360.MainActivityFree";
-    private static final String PRO = "com.gnms.loanwise360.MainActivityPro";
+    private static final String FREE = "com.gnms.loanwisepro.MainActivityFree";
+    private static final String PRO = "com.gnms.loanwisepro.MainActivityPro";
 
     @PluginMethod
     public void setIcon(PluginCall call) {
@@ -29,6 +23,7 @@ public class LauncherIconPlugin extends Plugin {
         String pkg = ctx.getPackageName();
         ComponentName on = new ComponentName(pkg, pro ? PRO : FREE);
         ComponentName off = new ComponentName(pkg, pro ? FREE : PRO);
+
         try {
             if (pm.getComponentEnabledSetting(on) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 pm.setComponentEnabledSetting(on, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
