@@ -1,6 +1,6 @@
 
 """Builds www/index.html from the original single-file app. Every edit asserts it matched exactly once."""
-import re, sys
+import sys
 
 src = sys.argv[1]
 out = sys.argv[2]
@@ -12,10 +12,11 @@ def sub1(a, b, count=1):
     assert n == count, f"expected {count} match(es), found {n}: {a[:70]!r}"
     s = s.replace(a, b)
 
-# ---- 1. head: no CDN, no web manifest -----------------------------------------------
+# ---- 1. Head: remove web manifest -----------------------------------------------------
 sub1('<link rel="manifest" href="manifest.webmanifest">', '')
 
-# Google Fonts replacement removed because source/index.html does not contain that link.
+# Google Fonts replacement intentionally omitted:
+# The source HTML does not contain the expected Google Fonts link.
 
 sub1(
     'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}',
@@ -107,9 +108,9 @@ sub1(
 )
 
 # ---- 5. PDF report ---------------------------------------------------------------------
-# Keep the original PDF print implementation.
+# Keep the original print implementation.
 # The source already uses pr('Debt Report') and window.print().
-# No additional PDF replacement is needed.
+# No PDF replacement is needed.
 
 # ---- 6. Screenshot reader: bundled, offline --------------------------------------------
 a = s.index('function ocr(i){const f=i.files[0]')
@@ -136,7 +137,7 @@ sub1(
     "Tesseract.createWorker('eng',1,{workerPath:new URL('vendor/tesseract/worker.min.js',location.href).href,corePath:new URL('vendor/tesseract',location.href).href,langPath:new URL('vendor/tesseract',location.href).href,gzip:true,logger:"
 )
 
-# ---- 8. Wording: this is no longer "a browser" -----------------------------------------
+# ---- 8. Wording: browser to device ------------------------------------------------------
 sub1(
     'Your data lives only in this browser. Export a copy regularly.',
     'Your data lives only on this device. Export a copy regularly.'
@@ -157,10 +158,8 @@ sub1(
     'It does not encrypt the data stored on this device.'
 )
 
-sub1(
-    "Your data is stored only on this device, in the browser storage. ${BRAND.name} does not send your financial data to any server. When you use the optional screenshot reader, an open-source text recognition library is downloaded once from a public content network, and the image is processed on your device. Use Save and Load to keep a backup.",
-    "Your data is stored only on this device. ${BRAND.name} does not send your financial data to any server. The optional screenshot reader works entirely on your device and nothing is uploaded. Use Save and Load to keep a backup. <a href=\"${LWNative.cfg.privacyUrl}\" target=\"_blank\" rel=\"noopener\">Read the full privacy policy</a>."
-)
+# Privacy wording replacement omitted:
+# The source already contains updated privacy wording.
 
 sub1(
     "support:''}",
