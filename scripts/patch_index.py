@@ -1,18 +1,25 @@
 
-"""Builds www/index.html from the original single-file app. Every edit asserts it matched exactly once."""
+"""Builds www/index.html from the original single-file app.
+Every edit asserts it matched exactly once.
+"""
 import sys
 
 src = sys.argv[1]
 out = sys.argv[2]
-s = open(src, encoding='utf-8').read()
+s = open(src, encoding="utf-8").read()
+
 
 def sub1(a, b, count=1):
     global s
     n = s.count(a)
-    assert n == count, f"expected {count} match(es), found {n}: {a[:70]!r}"
+    assert n == count, (
+        f"expected {count} match(es), found {n}: {a[:70]!r}"
+    )
     s = s.replace(a, b)
 
-# ---- 1. Head: remove web manifest -----------------------------------------------------
+
+# ---- 1. Head: remove web manifest ------------------------------------
+
 sub1('<link rel="manifest" href="manifest.webmanifest">', '')
 
 # Google Fonts replacement intentionally omitted:
@@ -23,16 +30,25 @@ sub1(
     'padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));color-scheme:light}'
 )
 
-# ---- 1b. Phone calendar fix -----------------------------------------------------------
+
+# ---- 1b. Phone calendar fix ------------------------------------------
+
 sub1(
     '</style>',
     '@media(max-width:760px){.cal{min-width:0;gap:2px}.dc{min-height:58px;padding:2px;font-size:10px}.ch{font-size:9px;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}\n</style>'
 )
 
 i = s.index('<script>')
-s = s[:i] + '<script src="lw-config.js"></script>\n<script src="lw-native.js"></script>\n' + s[i:]
+s = (
+    s[:i]
+    + '<script src="lw-config.js"></script>\n'
+    + '<script src="lw-native.js"></script>\n'
+    + s[i:]
+)
 
-# ---- 2. Native helpers ----------------------------------------------------------------
+
+# ---- 2. Native helpers -----------------------------------------------
+
 helpers = (
     "const isNat=()=>!!(window.LWNative&&LWNative.isNative);"
     "const notifOn=()=>{try{return isNat()?LWNative.notifGranted:Notification.permission==='granted'}catch(e){return false}};"
@@ -45,7 +61,9 @@ sub1(
     helpers + 'function dl(n,t,mime){if(isNat())return LWNative.saveText(n,t,mime);try{'
 )
 
-# ---- 3. Imports go through lwClean ----------------------------------------------------
+
+# ---- 3. Imports go through lwClean -----------------------------------
+
 sub1(
     'throw 0;S=t;save();draw()}',
     'throw 0;S=lwClean(t);save();draw()}'
@@ -56,7 +74,9 @@ sub1(
     'throw 0;S=lwClean(t);S.incs=S.incs||[]'
 )
 
-# ---- 3b. Erase all my data -------------------------------------------------------------
+
+# ---- 3b. Erase all my data -------------------------------------------
+
 ERASE_BOX = """<div class="box"><b>Erase all my data</b><p class="m">Deletes every loan, card, expense, your PIN and your settings from this device. This cannot be undone, so save a backup first.</p><div class="row"><input id="ex1" placeholder="Type ERASE" autocomplete="off" style="max-width:180px"><button class="g" onclick="eraseAll()">Erase all my data</button></div></div>"""
 
 ERASE_FN = """async function eraseAll(){if(($("#ex1").value||"").trim()!=="ERASE")return toast("Type ERASE to confirm.");try{localStorage.removeItem("lw");localStorage.removeItem("lwsec")}catch(e){}if(isNat())await LWNative.clearReminders();location.reload()}
@@ -64,10 +84,15 @@ ERASE_FN = """async function eraseAll(){if(($("#ex1").value||"").trim()!=="ERASE
 
 sub1(
     'onclick="ldT()">Load from text</button></div></div>`}\n',
-    'onclick="ldT()">Load from text</button></div></div>' + ERASE_BOX + '`}\n' + ERASE_FN
+    'onclick="ldT()">Load from text</button></div></div>'
+    + ERASE_BOX
+    + '`}\n'
+    + ERASE_FN
 )
 
-# ---- 4. Notifications ------------------------------------------------------------------
+
+# ---- 4. Notifications -----------------------------------------------
+
 sub1(
     "if(Notification.permission!=='granted')return;const n=new Date()",
     "if(!notifOn())return;if(isNat())LWNative.schedule();const n=new Date()"
@@ -101,17 +126,22 @@ s = s.replace(
     "!notifOn()?"
 )
 
+
 # Reschedule reminders whenever data is saved
+
 sub1(
     "const save=()=>{try{localStorage.setItem('lw',JSON.stringify(S));SOK=1}catch(e){SOK=0}};",
     "const save=()=>{try{localStorage.setItem('lw',JSON.stringify(S));SOK=1}catch(e){SOK=0}if(isNat())LWNative.schedule()};"
 )
 
-# ---- 5. PDF report ---------------------------------------------------------------------
+
+# ---- 5. PDF report ---------------------------------------------------
 # Keep the original print implementation.
 # The source already uses pr('Debt Report') and window.print().
 
-# ---- 6. Screenshot reader: bundled, offline --------------------------------------------
+
+# ---- 6. Screenshot reader: bundled, offline --------------------------
+
 a = s.index('function ocr(i){const f=i.files[0]')
 b = s.index('function lmSave()')
 s = s[:a] + s[b:]
@@ -136,7 +166,9 @@ sub1(
     "Tesseract.createWorker('eng',1,{workerPath:new URL('vendor/tesseract/worker.min.js',location.href).href,corePath:new URL('vendor/tesseract',location.href).href,langPath:new URL('vendor/tesseract',location.href).href,gzip:true,logger:"
 )
 
-# ---- 8. Wording: browser to device ------------------------------------------------------
+
+# ---- 8. Wording: browser to device -----------------------------------
+
 sub1(
     'Your data lives only in this browser. Export a copy regularly.',
     'Your data lives only on this device. Export a copy regularly.'
@@ -160,15 +192,13 @@ sub1(
 # Privacy wording replacement omitted:
 # The source already contains updated privacy wording.
 
-# Source already contains the support email in BRAND.support.
-# Do not try to replace a non-existent support:''} string.
+# Support email replacements omitted:
+# BRAND.support already contains the email address.
+# The source already renders the support email as a mailto link.
 
-sub1(
-    "${BRAND.support?'Contact: '+BRAND.support:'Please contact '+BRAND.co+' for support.'}",
-    "${BRAND.support?'Contact: <a href=\"mailto:'+BRAND.support+'\">'+BRAND.support+'</a>':'Please contact '+BRAND.co+' for support.'}"
-)
 
-# ---- 9. Native bridge hook --------------------------------------------------------------
+# ---- 9. Native bridge hook -------------------------------------------
+
 sw = "try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}"
 
 sub1(
@@ -176,6 +206,8 @@ sub1(
     "window.LW={fmt:n=>fmt(n),evs:(y,m)=>evs(y,m),view:()=>V,go:x=>go(x),draw:()=>draw(),toast:m=>toast(m),closePW:()=>closePW(),refreshPW:()=>refreshPW()};"
 )
 
-# ---- Write output -----------------------------------------------------------------------
+
+# ---- Write output ----------------------------------------------------
+
 open(out, 'w', encoding='utf-8').write(s)
 print('patched OK', len(s))
