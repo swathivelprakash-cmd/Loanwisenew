@@ -18,8 +18,8 @@ android {
     defaultConfig {
         applicationId "com.gnms.loanwisepro"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 2          // increase by 1 for EVERY upload to Play
-        versionName "1.1.0"
+        versionCode 3          // increase by 1 for EVERY upload to Play
+        versionName "1.5.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
