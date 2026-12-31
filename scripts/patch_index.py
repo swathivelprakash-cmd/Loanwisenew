@@ -1,3 +1,4 @@
+
 """Builds www/index.html from the original single-file app. Every edit asserts it matched exactly once."""
 import re, sys
 src = sys.argv[1]; out = sys.argv[2]
@@ -11,8 +12,7 @@ def sub1(a, b, count=1):
 
 # ---- 1. head: no CDN, no web manifest -------------------------------------------------
 sub1('<link rel="manifest" href="manifest.webmanifest">', '')
-sub1('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap">',
-     '<link rel="stylesheet" href="fonts/fonts.css">')
+# Google Fonts link replacement removed: source/index.html does not contain that link.
 sub1('padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}',
      'padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));color-scheme:light}')
 
@@ -32,7 +32,6 @@ sub1('function dl(n,t,mime){try{', helpers + 'function dl(n,t,mime){if(isNat())r
 # ---- 3. imports go through lwClean ----------------------------------------------------
 sub1('throw 0;S=t;save();draw()}', 'throw 0;S=lwClean(t);save();draw()}')
 sub1('throw 0;S=t;S.incs=S.incs||[]', 'throw 0;S=lwClean(t);S.incs=S.incs||[]')
-
 
 # ---- 3b. Erase all my data (Save & Load screen)
 ERASE_BOX = """<div class="box"><b>Erase all my data</b><p class="m">Deletes every loan, card, expense, your PIN and your settings from this device. This cannot be undone, so save a backup first.</p><div class="row"><input id="ex1" placeholder="Type ERASE" autocomplete="off" style="max-width:180px"><button class="g" onclick="eraseAll()">Erase all my data</button></div></div>"""
