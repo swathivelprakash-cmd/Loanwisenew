@@ -110,7 +110,6 @@ sub1(
 # ---- 5. PDF report ---------------------------------------------------------------------
 # Keep the original print implementation.
 # The source already uses pr('Debt Report') and window.print().
-# No PDF replacement is needed.
 
 # ---- 6. Screenshot reader: bundled, offline --------------------------------------------
 a = s.index('function ocr(i){const f=i.files[0]')
@@ -161,10 +160,8 @@ sub1(
 # Privacy wording replacement omitted:
 # The source already contains updated privacy wording.
 
-sub1(
-    "support:''}",
-    "support:'swathivelprakash@gmail.com'}"
-)
+# Source already contains the support email in BRAND.support.
+# Do not try to replace a non-existent support:''} string.
 
 sub1(
     "${BRAND.support?'Contact: '+BRAND.support:'Please contact '+BRAND.co+' for support.'}",
