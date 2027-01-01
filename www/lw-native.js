@@ -10,7 +10,7 @@
     privacyUrl: 'https://swathivelprakash-cmd.github.io/Loanwisenew/privacy-policy.html', // MUST be your public hosted URL
     supportEmail: 'swathivelprakash@gmail.com',
     // Product IDs must match Play Console > Monetization exactly.
-    ids: { monthly: 'pro_monthly', yearly: 'pro_yearly', lifetime: 'pro_lifetime' },
+    ids: { monthly: 'loanwise_monthly', yearly: 'loanwise_yearly', lifetime: 'loanwise_lifetime_pro' },
     // Shown only when Google Play prices cannot be fetched. Play's own price is used when available.
     fallbackPrices: { monthly: '\u20B949 / month', yearly: '\u20B9299 / year', lifetime: '\u20B9799 one-time' },
     fallbackNum: { monthly: 49, yearly: 299, lifetime: 799 },
@@ -177,50 +177,98 @@
     return p.setIcon({ pro: want === 'pro' }).then(function () { lset('lwicon_cur', want); }).catch(function () {});
   }
 
-  /* ---- Plan state + Google Play Billing (cordova-plugin-purchase) ------------------ */
-  var bill = { ready: false, error: '' };
-  var KEYS = ['lifetime', 'yearly', 'monthly']; // highest first
-
-  function setPro(on, key) {
+  /* ---- Plan state + Google Play Billing (RevenueCat) ------------------------------ */
+  var IDS = CFG.ids, KEY = String(UC.revenueCatKey || '');
+  var RC = (function () {
     try {
-      var was = ls('lwpro') === '1', prev = ls('lwplan');
-      if (on) { lset('lwpro', '1'); if (key) lset('lwplan', key); }
-      else { ldel('lwpro'); ldel('lwplan'); }
-      queueIcon();
-      if (on && !was && window.lwGrantPro) window.lwGrantPro();
-      else if (on !== was || (on && key && key !== prev)) redraw();
-    } catch (e) { /* ignore */ }
-  }
-  function ownedKey() {
-    var s = window.CdvPurchase && window.CdvPurchase.store; if (!s) return null;
-    for (var i = 0; i < KEYS.length; i++) { if (s.owned(CFG.ids[KEYS[i]])) return KEYS[i]; }
-    return null;
-  }
+      if (!isNative || C.getPlatform() !== 'android' || !C.isPluginAvailable('Purchases')) return null;
+      return C.Plugins.Purchases || C.registerPlugin('Purchases');
+    } catch (e) { return null; }
+  })();
+  var rcOn = !!(RC && KEY.indexOf('goog_') === 0);
+  var bill = { error: '' };
+  var packs = {}, store = 'loading', busy = false, configured = false, running = null, tried = 0;
+
+  // Last verified state, used until RevenueCat answers. An older lwpro purchase is held until it has been synced once.
+  var st = (function () {
+    try { var c = JSON.parse(ls('lwrc') || 'null'); if (c) return c; } catch (e) { /* ignore */ }
+    var first = { on: ls('lwpro') === '1', plan: ls('lwplan'), exp: 0 };
+    first.legacy = first.on;
+    if (rcOn) lset('lwrc', JSON.stringify(first));
+    return first;
+  })();
+
   function devHold() { return devOK() && ls('lwdev') === '1'; }
-  // Play is the source of truth once it has answered (receiptsReady). Until then, or if Play
-  // cannot be reached (offline), the last known state is kept so a paying user is never locked out.
-  function syncOwnership() {
-    var k = ownedKey();
-    if (k) setPro(true, k);
-    else if (bill.ready && !devHold()) setPro(false);
+  function rcPaid() { return !!st.on && (!st.exp || Date.now() < st.exp + 3 * 864e5); } // 3 days offline grace
+  // null = RevenueCat is not in charge (browser, dev test plans): the page falls back to lwpro.
+  function state() {
+    if (!rcOn || devHold()) return null;
+    return { paid: rcPaid(), plan: st.plan };
   }
 
-  function initBilling() {
-    if (!isNative || !window.CdvPurchase) return;
-    var CP = window.CdvPurchase, s = CP.store, PT = CP.ProductType, PL = CP.Platform.GOOGLE_PLAY;
-    s.register([
-      { id: CFG.ids.monthly, type: PT.PAID_SUBSCRIPTION, platform: PL },
-      { id: CFG.ids.yearly, type: PT.PAID_SUBSCRIPTION, platform: PL },
-      { id: CFG.ids.lifetime, type: PT.NON_CONSUMABLE, platform: PL }
-    ]);
-    s.when().approved(function (t) { t.finish(); }) // acknowledges the purchase (required within 3 days)
-      .finished(function () { syncOwnership(); })
-      .productUpdated(function () { if (H().view && H().view() === 'pro') redraw(); if (H().refreshPW) H().refreshPW(); })
-      .receiptsReady(function () { bill.ready = true; syncOwnership(); });
-    s.initialize([PL]).then(function (errs) {
-      if (errs && errs.length) bill.error = errs[0].message || 'Billing unavailable';
-      syncOwnership();
-    }).catch(function (e) { bill.error = String((e && e.message) || e); });
+  function paint() { try { if (H().refreshPW) H().refreshPW(); if (H().view && H().view() === 'pro') redraw(); } catch (e) { /* ignore */ } }
+
+  function setPro(on, key) { // mirrors the plan into lwpro/lwplan (launcher icon, dev test plans)
+    if (on) { lset('lwpro', '1'); if (key) lset('lwplan', key); }
+    else { ldel('lwpro'); ldel('lwplan'); }
+  }
+
+  function apply(info) {
+    if (!info || !info.entitlements) return;
+    var e = info.entitlements.active && info.entitlements.active.pro, on = !!e;
+    if (!on && st.legacy) return;
+    var bought = info.allPurchasedProductIdentifiers || [];
+    var pid = e ? String(e.productIdentifier).split(':')[0] : '';
+    var plan = null;
+    if (on) {
+      plan = bought.indexOf(IDS.lifetime) >= 0 ? 'lifetime'
+        : Object.keys(IDS).filter(function (k) { return IDS[k] === pid; })[0] || st.plan || null;
+    }
+    var was = rcPaid(), old = st.plan;
+    st = { on: on, plan: plan, exp: on && plan !== 'lifetime' && e.expirationDateMillis || 0 };
+    lset('lwrc', JSON.stringify(st));
+    if (devHold()) return;
+    setPro(on, plan);
+    if (on !== was || plan !== old) {
+      queueIcon();
+      if (on && !was && window.lwGrantPro) window.lwGrantPro(); else redraw();
+    }
+  }
+
+  function loadOfferings() {
+    tried = Date.now(); store = 'loading'; paint();
+    return RC.getOfferings().then(function (o) {
+      packs = {};
+      ((o.current && o.current.availablePackages) || []).forEach(function (p) {
+        var id = String(p.product.identifier).split(':')[0];
+        Object.keys(IDS).forEach(function (k) { if (IDS[k] === id) packs[k] = p; });
+      });
+      store = Object.keys(packs).length ? 'ready' : 'error';
+    }).catch(function (e) { store = 'error'; bill.error = String((e && e.message) || e); }).then(paint);
+  }
+
+  function checkStatus() {
+    return RC.getCustomerInfo().then(function (r) {
+      if (!st.legacy) return r;
+      var done = function (x) { st.legacy = false; return x; };
+      if ((r.customerInfo.entitlements.active || {}).pro) return done(r);
+      return RC.syncPurchases().then(function () { return RC.getCustomerInfo(); }).then(done);
+    }).then(function (r) { apply(r.customerInfo); });
+  }
+
+  function start() {
+    if (!rcOn) return Promise.resolve();
+    if (running) return running;
+    var ready = configured ? Promise.resolve() : RC.configure({ apiKey: KEY }).then(function () {
+      configured = true;
+      return Promise.resolve(RC.addCustomerInfoUpdateListener(function (info) { if (info) apply(info); })).catch(function () {});
+    });
+    running = ready.then(function () {
+      var offers = store === 'ready' ? null : loadOfferings();
+      return checkStatus().catch(function () { /* offline: keep the last verified state */ }).then(function () { return offers; });
+    }).catch(function (e) { store = 'error'; bill.error = String((e && e.message) || e); paint(); })
+      .then(function () { running = null; });
+    return running;
   }
 
   function fmtMoney(n, cur) {
@@ -230,25 +278,20 @@
 
   /* Rows for the paywall / Pro screen. Uses Google Play prices when available, else the fallback prices. */
   function plans() {
-    var CP = window.CdvPurchase, s = CP && CP.store, paid = ls('lwpro') === '1', cur = ls('lwplan');
+    if (rcOn && store === 'error' && Date.now() - tried > 15000) setTimeout(start, 0);
+    var paid = rcOn && !devHold() ? rcPaid() : ls('lwpro') === '1';
+    var cur = rcOn && !devHold() ? st.plan : ls('lwplan');
     function row(key, title, note) {
-      var id = CFG.ids[key], price = CFG.fallbackPrices[key], currency = 'INR', micros = CFG.fallbackNum[key] * 1e6;
-      var can = devOK(), owned = paid && cur === key;
-      if (s) {
-        var p = s.get(id, CP.Platform.GOOGLE_PLAY);
-        if (p) {
-          if (p.pricing && p.pricing.price) {
-            price = p.pricing.price + (key === 'lifetime' ? ' one-time' : key === 'yearly' ? ' / year' : ' / month');
-            if (p.pricing.priceMicros) micros = p.pricing.priceMicros;
-            if (p.pricing.currency) currency = p.pricing.currency;
-          }
-          can = !!p.canPurchase || devOK();
-          owned = owned || !!s.owned(id);
-        }
-      }
-      var per = key === 'yearly' ? fmtMoney(micros / 1e6 / 12, currency) : '';
-      var anchor = (key === 'lifetime' && CFG.showAnchor && currency === 'INR' && CFG.anchorLifetime > micros / 1e6) ? fmtMoney(CFG.anchorLifetime, 'INR') : '';
-      return { key: key, id: id, title: title, note: note, price: price, perMonth: per, anchor: anchor, canBuy: can, owned: owned };
+      var price = CFG.fallbackPrices[key], per = '', anchor = '', p = packs[key], pr = p && p.product;
+      var amount = CFG.fallbackNum[key], currency = 'INR';
+      if (pr) {
+        price = pr.priceString + (key === 'lifetime' ? ' one-time' : key === 'yearly' ? ' / year' : ' / month');
+        amount = pr.price; currency = pr.currencyCode;
+      } else if (rcOn) price = store === 'loading' ? 'Loading...' : 'Unavailable';
+      if (key === 'yearly') per = fmtMoney(amount / 12, currency);
+      if (key === 'lifetime' && CFG.showAnchor && currency === 'INR' && CFG.anchorLifetime > amount) anchor = fmtMoney(CFG.anchorLifetime, 'INR');
+      return { key: key, id: IDS[key], title: title, note: note, price: price, perMonth: per, anchor: anchor,
+        canBuy: devOK() || (!!p && !busy), owned: paid && cur === key };
     }
     return [
       row('monthly', 'Pro Monthly', 'Renews monthly until you cancel.'),
@@ -261,30 +304,44 @@
      In release builds both are off, so nobody can unlock Pro without paying. */
   function devSet(mode) {
     if (!devOK()) return;
-    if (mode === 'free') { ldel('lwpro'); ldel('lwplan'); lset('lwtrial', String(Date.now() - 10 * 864e5)); lset('lwdev', '1'); }
-    else if (mode === 'trial') { ldel('lwpro'); ldel('lwplan'); lset('lwtrial', String(Date.now())); ldel('lwdev'); }
-    else { lset('lwdev', '1'); setPro(true, mode); queueIcon(); return; }
+    if (mode === 'free') { setPro(false); lset('lwtrial', String(Date.now() - 10 * 864e5)); lset('lwdev', '1'); }
+    else if (mode === 'trial') { setPro(false); lset('lwtrial', String(Date.now())); ldel('lwdev'); }
+    else { lset('lwdev', '1'); setPro(true, mode); queueIcon(); if (window.lwGrantPro) window.lwGrantPro(); return; }
     queueIcon(); redraw();
   }
 
+  function fail(e) {
+    var c = String((e && e.code) || '');
+    if (c === '1' || (e && e.data && e.data.userCancelled)) return; // cancelled by the user
+    toast(c === '20' ? 'Payment is pending. Pro unlocks once Google Play confirms it.'
+      : c === '10' || c === '35' || navigator.onLine === false ? 'No internet connection. Please try again when you are online.'
+      : c === '6' ? 'You already own this. Tap Restore purchases.'
+      : 'Google Play could not complete this. Please try again.');
+  }
+  function settle() { busy = false; paint(); }
+
   function purchase(key) {
-    var CP = window.CdvPurchase, s = CP && CP.store;
-    if (isNative && s) {
-      var p = s.get(CFG.ids[key], CP.Platform.GOOGLE_PLAY), offer = p && p.getOffer();
-      if (offer) {
-        s.order(offer).then(function (err) {
-          if (err && err.code !== CP.ErrorCode.PAYMENT_CANCELLED) toast(err.message || 'The purchase could not be completed.');
-        });
-        return;
-      }
+    if (!rcOn) {
+      if (devOK()) { devSet(key); return; } // test fallback (never active in release builds)
+      toast(isNative ? 'Purchases are not available in this build.' : 'Purchases work in the Google Play version of the app.');
+      return;
     }
-    if (devOK()) { devSet(key); return; } // test fallback (never active in release builds)
-    toast(isNative ? 'This option is not available right now. Check your connection and try again.' : 'Purchases work in the Google Play version of the app.');
+    if (busy) return;
+    if (!packs[key]) { toast('This option is not available right now. Check your connection and try again.'); start(); return; }
+    busy = true; paint();
+    RC.purchasePackage({ aPackage: packs[key] }).then(function (r) {
+      st.legacy = false; ldel('lwdev'); apply(r.customerInfo);
+      if (!rcPaid()) toast('Purchase received. If Pro is still locked, tap Restore purchases.');
+    }).catch(fail).then(settle);
   }
   function restore() {
-    var s = window.CdvPurchase && window.CdvPurchase.store;
-    if (isNative && s) { s.restorePurchases().then(function () { syncOwnership(); toast('Checked your Google Play purchases.'); }); return; }
-    toast(devOK() ? 'Test mode: nothing to restore.' : 'Restore works in the Google Play version of the app.');
+    if (!rcOn) { toast(devOK() ? 'Test mode: nothing to restore.' : 'Restore works in the Google Play version of the app.'); return; }
+    if (busy) return;
+    busy = true; paint(); toast('Checking your Google Play purchases...');
+    start().then(function () { return RC.restorePurchases(); }).then(function (r) {
+      st.legacy = false; apply(r.customerInfo);
+      toast(rcPaid() ? 'Your Pro access is active.' : 'No active purchase was found for this Google account.');
+    }).catch(fail).then(settle);
   }
 
   /* ---- Android back button + system bars + icon apply ------------------------------ */
@@ -314,19 +371,18 @@
     get billingError() { return bill.error; }
   };
   window.LWBilling = {
-    plans: plans, purchase: purchase, restore: restore,
+    plans: plans, purchase: purchase, restore: restore, state: state,
     dev: { enabled: devOK, set: devSet },
     icon: { pref: iconPref, setPref: setIconPref, queue: queueIcon, available: function () { return isNative && !!plug('LauncherIcon'); } },
     get error() { return bill.error; }
   };
 
   if (isNative) {
-    // Cordova plugins (Play Billing) may be ready before or after this script runs, so try several times.
-    var billingStarted = false;
-    var tryBilling = function () { if (!billingStarted && window.CdvPurchase) { billingStarted = true; initBilling(); } };
-    tryBilling();
-    document.addEventListener('deviceready', tryBilling, false);
-    setTimeout(tryBilling, 1500); setTimeout(tryBilling, 4000);
+    if (rcOn) {
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) start(); });
+      window.addEventListener('online', function () { start(); });
+      setTimeout(start, 0);
+    }
     initShell();
     queueIcon();
     checkNotif().then(function () { redraw(); schedule(); });
