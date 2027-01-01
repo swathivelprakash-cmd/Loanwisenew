@@ -40,7 +40,7 @@ android {
     buildTypes {
         release {
             if (keystoreFile.exists()) { signingConfig signingConfigs.release }
-            minifyEnabled false   // the app logic is bundled web code; shrinking adds risk (billing plugin uses reflection) for no real gain
+            minifyEnabled true   // the app logic is bundled web code; shrinking adds risk (billing plugin uses reflection) for no real gain
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
