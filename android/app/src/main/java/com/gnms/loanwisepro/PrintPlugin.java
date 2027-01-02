@@ -23,6 +23,8 @@ public class PrintPlugin extends Plugin {
                 PrintDocumentAdapter adapter = getBridge().getWebView().createPrintDocumentAdapter(name);
                 PrintAttributes attrs = new PrintAttributes.Builder()
                         .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        // mils: about 12 mm left/right and 14 mm top/bottom, same as the page CSS
+                        .setMinMargins(new PrintAttributes.Margins(472, 551, 472, 551))
                         .build();
                 manager.print(name, adapter, attrs);
                 call.resolve();

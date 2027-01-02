@@ -101,7 +101,6 @@ input,select,textarea{border:0!important;border-bottom:1px solid #999!important;
 .ok{color:#17653f!important}.bad{color:#a02b22!important}
 h2{font-size:20px}h3{font-size:15px;break-after:avoid}
 .ft{border-top:1px solid #999!important;color:#444!important}.ft a{color:#444!important;text-decoration:none}
-body::after{content:"LoanWise Pro\A GNMS SOFTWARE SOLUTIONS";white-space:pre;text-align:center;position:fixed;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);font:700 46px/1.25 "Source Serif 4",Georgia,serif;color:rgba(20,33,58,.07);z-index:0;pointer-events:none}
 }
 
 .edm{position:fixed;inset:0;background:#000b;z-index:70;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) 12px max(24px,env(safe-area-inset-bottom,0px))}
@@ -536,7 +535,7 @@ function mrv(){const n=new Date(),k=ymd(n).slice(0,7),H=hist().filter(h=>h[0].sl
  RV=`LoanWise review, ${mon}: outstanding ${fmt(out)} (${st>=out?'down ':'up '}${fmt(Math.abs(st-out))} this month). Paid ${fmt(pa)}: interest ${fmt(pi)}, principal ${fmt(pp)}. EMIs paid ${dn} of ${E.length}.${D.length&&!B.never?' Debt-free by '+ds(addM(B.m))+'.':''}${sc?' Credit score '+sc+'.':''}`;
  return`<h2>Monthly Review</h2><p class="sub">${mon}</p><div class="kr">${[['Outstanding now',fmt(out)],['Reduced this month',fmt(Math.max(0,st-out))],['Paid this month',fmt(pa)],['Interest paid',fmt(pi)],['EMIs paid',dn+' of '+E.length],['Credit score',sc||'-']].map(k=>`<div class="kc"><div><small>${k[0]}</small><b>${k[1]}</b></div></div>`).join('')}</div><div class="box"><p>${RV}</p><div class="row"><button class="b" onclick="shr()">Share summary</button></div></div><p class="m">Only payments you recorded are counted. The balance comparison starts from the first time you opened the app this month.</p>`}
 function shr(){try{if(navigator.share){navigator.share({text:RV}).catch(()=>{});return}}catch(e){}try{navigator.clipboard.writeText(RV).then(()=>toast('Summary copied'),()=>toast('Select the text and copy it'))}catch(e){toast('Select the text and copy it')}}
-const GRP=[['Main',['ov','lm','ip','gp','mr']],['Loans',['ln','hm','fr','am','fc','cx','pu','gx','hl','cl']],['Plan',['si','su','af','bt','wf','oc','st','ca','sd']],['Insights',['ac','ad','au','cs','nw','ex','tx','bg','cc','rp']],['Account',['gu','se']]],GC={};
+const GRP=[['Main',['ov','lm','ip','gp','mr']],['Loans',['ln','hm','fr','am','fc','cx','pu','gx','hl','cl']],['Plan',['si','su','af','bt','wf','oc','st','ca','sd']],['Insights',['ac','ad','au','cs','nw','ex','tx','bg','cc','rp']],['Account',['bk','gu','se']]],GC={};
 function gcol(g){return GC[g[0]]!==undefined?GC[g[0]]:!g[1].includes(V)}
 function navBtn(k){const n=NAV.find(z=>z[0]===k);return n?`<button class="${V===k?'on':''}" title="${n[1]}" onclick="go('${k}')"><span>${ico(k)}</span><em>${n[1]}${PROF.has(k)&&!isPro()?' 🔒':''}</em></button>`:''}
 function navH(){const ta=GL==='ta',U=INTRO.ui,X=a=>ta?a[1]:a[0];
